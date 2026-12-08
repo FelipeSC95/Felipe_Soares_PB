@@ -1,52 +1,111 @@
-﻿Console.WriteLine("Nome do membro:");
-string nome = Console.ReadLine();
+﻿using GestaoBibliotecaUniversitaria.Enums;
+using GestaoBibliotecaUniversitaria.Models;
+using System;
+using System.Collections.Generic;
 
-Console.WriteLine("Quantos empréstimos ativos o membro possui?");
-int emprestimosAtivos = int.Parse(Console.ReadLine());
+SistemaBiblioteca sistema = new();
 
-Console.WriteLine("O cadastro do membro está válido? (sim/não)");
-string cadastroAtivo = Console.ReadLine().Trim().ToLower();
-
-Console.WriteLine("O exemplar está disponível? (sim/não)");
-string exemplarDisponivel = Console.ReadLine().Trim().ToLower();
-
-Console.WriteLine("O exemplar está em boas condições? (sim/não)");
-string exemplarCondicao = Console.ReadLine().Trim().ToLower();
-
-bool cadastroValido = cadastroAtivo == "sim";
-bool exemplarEstaDisponivel = exemplarDisponivel == "sim";
-bool exemplarEmBoasCondicoes = exemplarCondicao == "sim";
-
-if (emprestimosAtivos >= 3){
-
-    Console.WriteLine($"O membro {nome} já atingiu o limite de empréstimos.");
-
-}
-
-else if (!cadastroValido)
+try
 {
+    Membro membro = new(
+        "Carlos Silva",
+        "2026001",
+        TipoMembro.Aluno,
+        true
+    );
 
-    Console.WriteLine($"O membro {nome} não possui cadastro válido.");
+    Bibliotecario bibliotecario = new("Ana Souza");
 
+    Livro livro = new(
+        "Clean Code",
+        "Robert C. Martin",
+        "9780132350884"
+    );
+
+    sistema.CadastrarLivro(livro);
+    sistema.CadastrarMembro(membro);
+
+    Exemplar exemplar = sistema.CadastrarExemplar(
+        livro,
+        "PAT-001",
+        EstadoConservacao.Adequado
+    );
+
+    Exemplar segundoExemplar = sistema.CadastrarExemplar(
+        livro,
+        "PAT-002",
+        EstadoConservacao.Adequado
+    );
+
+    Console.WriteLine("\nExemplares cadastrados:");
+
+    foreach (Exemplar item in livro.Exemplares)
+    {
+        Console.WriteLine($"- {item.CodigoPatrimonio}");
+    }
+
+    List<UsuarioBiblioteca> usuarios = new()
+    {
+        membro,
+        bibliotecario
+    };
+
+    foreach (UsuarioBiblioteca usuario in usuarios)
+    {
+        Console.WriteLine($"\n{usuario.Nome}:");
+
+        foreach (string permissao in usuario.ObterPermissoes())
+        {
+            Console.WriteLine($"- {permissao}");
+        }
+    }
+
+    try
+    {
+        Emprestimo emprestimo = sistema.ProcessarEmprestimo(
+            membro,
+            exemplar,
+            DateTime.Today
+        );
+
+        Console.WriteLine("\nEmpréstimo realizado!");
+        Console.WriteLine($"Livro: {livro.Titulo}");
+        Console.WriteLine($"Membro: {membro.Nome}");
+        Console.WriteLine($"Devolução: {emprestimo.PrazoDevolucao:d}");
+    }
+    catch (InvalidOperationException ex)
+    {
+        Console.WriteLine($"Não foi possível realizar o empréstimo: {ex.Message}");
+    }
+    catch (ArgumentException ex)
+    {
+        Console.WriteLine($"Dados inválidos: {ex.Message}");
+    }
+
+    try
+    {
+        Livro livroDuplicado = new(
+            "Clean Code",
+            "Robert C. Martin",
+            "9780132350884"
+        );
+
+        sistema.CadastrarLivro(livroDuplicado);
+    }
+    catch (InvalidOperationException ex)
+    {
+        Console.WriteLine($"\nErro no cadastro: {ex.Message}");
+    }
 }
-
-else if (!exemplarEstaDisponivel)
+catch (ArgumentException ex)
 {
-
-    Console.WriteLine("O exemplar não está disponível.");
-
+    Console.WriteLine($"Erro nos dados: {ex.Message}");
 }
-
-else if (!exemplarEmBoasCondicoes)
+catch (InvalidOperationException ex)
 {
-
-    Console.WriteLine("O exemplar não está em boas condições.");
-
+    Console.WriteLine($"Operação não permitida: {ex.Message}");
 }
-
-else{
-
-    Console.WriteLine($"Empréstimo realizado ao membro {nome}!");
-    Console.WriteLine("O prazo de devolução é de 14 dias.");
-
+catch (Exception ex)
+{
+    Console.WriteLine($"Erro inesperado: {ex.Message}");
 }
